@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CPA Report Generator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#1F3864;--blue:#2E5FA3;--red:#C00000;--green:#006100;--amber:#BA7517;--lblue:#D6E4F0;--alt:#EBF0F7;--border:#dde3ed}
+body{font-family:Arial,sans-serif;font-size:14px;background:#f0f3f8;color:#222;min-height:100vh}
+
+.topbar{background:var(--navy);color:#fff;padding:0 32px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.topbar h1{font-size:16px;font-weight:700}
+.topbar .sub{font-size:11px;color:#90afd4;margin-top:1px}
+.badge{background:rgba(74,222,128,.2);color:#4ade80;font-size:11px;font-weight:600;padding:4px 12px;border-radius:20px;border:1px solid rgba(74,222,128,.3)}
+
+.wrap{max-width:980px;margin:28px auto;padding:0 20px 60px}
+
+.card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:22px 26px;margin-bottom:16px}
+.card-title{font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.7px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:12px;color:#555;margin-bottom:4px;font-weight:600}
+input[type=text]{width:100%;padding:8px 11px;border:1px solid #ccd2dc;border-radius:6px;font-size:13px;outline:none;margin-bottom:10px}
+input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,95,163,.12)}
+.hint{font-size:11px;color:#aaa;margin-top:4px}
+
+.dz{border:2px dashed #b0bcd0;border-radius:10px;padding:34px 20px;text-align:center;cursor:pointer;background:#fafbfd;transition:all .15s;margin-bottom:12px}
+.dz:hover,.dz.over{border-color:var(--blue);background:var(--alt)}
+.dz-icon{font-size:34px;margin-bottom:8px}
+.dz-text{font-size:14px;color:#555;font-weight:600}
+.dz-sub{font-size:12px;color:#aaa;margin-top:5px}
+
+.win-item{display:grid;grid-template-columns:90px 1fr 68px 28px;gap:8px;align-items:center;padding:7px 12px;background:#f4f6f9;border-radius:7px;border:1px solid #e0e6f0;margin-bottom:5px}
+.win-item select{font-size:12px;padding:3px 6px;border-radius:4px;border:1px solid #ccc}
+.win-name{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win-size{font-size:11px;color:#aaa;text-align:right}
+.rmv{background:none;border:none;cursor:pointer;color:var(--red);font-size:15px;padding:2px 5px;border-radius:4px}
+.rmv:hover{background:#FCEBEB}
+
+.btn{background:var(--navy);color:#fff;border:none;padding:12px 22px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;width:100%;transition:background .15s}
+.btn:hover{background:var(--blue)}
+.btn:disabled{background:#b0bcd0;cursor:not-allowed}
+.btn-sm{background:#fff;color:#333;border:1px solid #ccd2dc;padding:8px 16px;border-radius:8px;font-size:13px;cursor:pointer}
+.btn-sm:hover{background:#f4f6f9}
+.btn-exp{background:var(--navy);color:#fff;border:none;padding:9px 17px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn-exp:hover{background:var(--blue)}
+
+/* Loading */
+#pnl-loading{display:none;text-align:center;padding:60px 20px}
+.spinner{width:40px;height:40px;border:4px solid #e0e6f0;border-top-color:var(--navy);border-radius:50%;animation:spin .85s linear infinite;margin:0 auto 18px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.prog-wrap{background:#e0e6f0;border-radius:10px;height:7px;max-width:360px;margin:12px auto}
+.prog-bar{background:var(--blue);height:7px;border-radius:10px;transition:width .4s;width:0%}
+.steps{display:inline-flex;flex-direction:column;gap:6px;text-align:left;margin-top:14px}
+.step{display:flex;align-items:center;gap:10px;font-size:13px;color:#bbb;padding:3px 0}
+.step.active{color:var(--navy);font-weight:700}
+.step.done{color:var(--green)}
+.step-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+/* Results */
+#pnl-results{display:none}
+.res-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.res-title{font-size:18px;font-weight:700;color:var(--navy)}
+.res-sub{font-size:12px;color:#888;margin-top:3px}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.eot-badge{background:#FCEBEB;color:#A32D2D;font-size:13px;font-weight:700;padding:7px 16px;border-radius:20px;border:1px solid #F09595}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
+.metric{background:var(--alt);border-radius:8px;padding:13px 14px}
+.metric-lbl{font-size:10px;color:#666;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;font-weight:700}
+.metric-val{font-size:20px;font-weight:700;color:var(--navy)}
+.metric-val.red{color:var(--red)}
+
+/* Window table */
+.win-card{margin-bottom:26px}
+.win-hdr{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:10px}
+.win-hdr .wl{color:var(--blue)}
+table.wt{width:100%;border-collapse:collapse;border:1px solid var(--blue);border-radius:9px;overflow:hidden}
+table.wt td{padding:9px 13px;vertical-align:top;border-bottom:1px solid #AEC6DC;font-size:13px;line-height:1.6}
+table.wt td:first-child{background:var(--lblue);color:var(--navy);font-weight:700;width:28%;white-space:pre-line;font-size:12px}
+table.wt td:last-child{background:#fff}
+table.wt tr:last-child td{border-bottom:none}
+
+.tf{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;margin-left:4px}
+.tf-red{background:#FCEBEB;color:#A32D2D}
+.tf-amb{background:#FAEEDA;color:#854F0B}
+.tf-grn{background:#EAF3DE;color:#3B6D11}
+.tf-gry{background:#f2f2f2;color:#555}
+.evb{display:inline-block;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;margin-right:4px;vertical-align:middle}
+.ev-crit{background:#FCEBEB;color:#A32D2D}
+.ev-new{background:#E6F1FB;color:#185FA5}
+.ev-done{background:#EAF3DE;color:#3B6D11}
+.evl{padding:2px 0;font-size:12px;line-height:1.6}
+
+table.at{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}
+table.at th{background:var(--navy);color:#fff;padding:5px 8px;text-align:left;font-weight:700;font-size:10px}
+table.at td{padding:5px 8px;border-bottom:1px solid #e8eef5}
+table.at tr:nth-child(even) td{background:var(--alt)}
+
+.sec-title{font-size:16px;font-weight:700;color:var(--navy);margin:24px 0 12px;padding-top:18px;border-top:1px solid var(--border)}
+table.et{width:100%;border-collapse:collapse;font-size:12px}
+table.et th{background:var(--navy);color:#fff;padding:8px 11px;text-align:left;font-weight:700;font-size:11px}
+table.et td{padding:8px 11px;border-bottom:1px solid #e8eef5}
+table.et tr:nth-child(even) td{background:var(--alt)}
+table.et .tot td{background:#FFF2CC;font-weight:700;border-bottom:none}
+
+.err{background:#FCEBEB;border:1px solid #F09595;border-radius:8px;padding:14px 16px;font-size:13px;color:#A32D2D;margin-bottom:14px;line-height:1.7}
+
+@media(max-width:640px){
+  .metrics{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+  .win-item{grid-template-columns:80px 1fr 55px 24px}
+  .wrap{padding:0 12px 40px}
+  .topbar{padding:0 16px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>⏱ CPA Report Generator</h1>
+    <div class="sub">Critical Path Analysis · Time Impact Analysis · Window-by-Window</div>
+  </div>
+  <div class="badge">No API key required</div>
+</div>
+
+<div class="wrap">
+
+  <!-- SETUP -->
+  <div id="pnl-setup">
+    <div class="card">
+      <div class="card-title">Project & event details</div>
+      <div class="grid2">
+        <div><label>Project name</label><input type="text" id="inp-proj" placeholder="e.g. WS-663 — Wadi Safar" /></div>
+        <div><label>Contract reference</label><input type="text" id="inp-ref" placeholder="e.g. PI-R007500" /></div>
+        <div><label>Delay event ID</label><input type="text" id="inp-deid" placeholder="e.g. DE14" /></div>
+        <div><label>Delay event name</label><input type="text" id="inp-dename" placeholder="e.g. Newly Received EIs" /></div>
+      </div>
+      <label>Programme reference</label>
+      <input type="text" id="inp-prog" placeholder="e.g. Revised Programme R06" />
+      <div class="hint">All fields optional — AI extracts from the PDFs where left blank</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Upload programme windows</div>
+      <div class="dz" id="dz" onclick="document.getElementById('fi').click()">
+        <div class="dz-icon">📂</div>
+        <div class="dz-text">Click to browse or drag & drop PDF files</div>
+        <div class="dz-sub">One PDF per window (W0, W1, W2…) — Primavera P6 critical path reports</div>
+      </div>
+      <input type="file" id="fi" accept=".pdf" multiple style="display:none" />
+      <div id="win-list"></div>
+      <div id="no-files" style="font-size:13px;color:#aaa;text-align:center;padding:6px 0">No files uploaded yet</div>
+    </div>
+
+    <div id="err-box" class="err" style="display:none"></div>
+    <button class="btn" id="btn-go" disabled onclick="run()">Analyse windows →</button>
+  </div>
+
+  <!-- LOADING -->
+  <div id="pnl-loading">
+    <div class="spinner"></div>
+    <div style="font-size:16px;font-weight:700;color:var(--navy);margin-bottom:6px">Analysing programme windows…</div>
+    <div style="font-size:13px;color:#666" id="stxt">Preparing…</div>
+    <div class="prog-wrap"><div class="prog-bar" id="pbar"></div></div>
+    <div class="steps">
+      <div class="step" id="s0"><div class="step-dot"></div>Reading PDFs</div>
+      <div class="step" id="s1"><div class="step-dot"></div>Sending to AI</div>
+      <div class="step" id="s2"><div class="step-dot"></div>Analysing critical path</div>
+      <div class="step" id="s3"><div class="step-dot"></div>Building report</div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="pnl-results">
+    <div class="res-hdr">
+      <div>
+        <div class="res-title" id="res-title"></div>
+        <div class="res-sub" id="res-sub"></div>
+      </div>
+      <div class="acts">
+        <span class="eot-badge" id="eot-badge"></span>
+        <button class="btn-exp" onclick="exportWord()">📄 Export to Word</button>
+        <button class="btn-sm" onclick="reset()">New analysis</button>
+      </div>
+    </div>
+    <div class="metrics" id="metrics"></div>
+    <div id="win-cards"></div>
+    <div class="sec-title">EOT Summary Table</div>
+    <div id="eot-tbl"></div>
+  </div>
+
+</div>
+
+<script>
+const WL = ['W0','W1','W2','W3','W4','W5','W6','W7','W8','W9','W10','W11'];
+let files=[], R=null;
+
+// Drag & drop
+const dz=document.getElementById('dz'), fi=document.getElementById('fi');
+dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};
+dz.ondragleave=()=>dz.classList.remove('over');
+dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');addF(e.dataTransfer.files)};
+fi.onchange=()=>{addF(fi.files);fi.value=''};
+
+function addF(list){
+  for(const f of list){if(f.type!=='application/pdf')continue;files.push({file:f,label:WL[files.length]||'W'+files.length,b64:null})}
+  draw();
+}
+function draw(){
+  document.getElementById('no-files').style.display=files.length?'none':'block';
+  document.getElementById('win-list').innerHTML=files.map((f,i)=>`
+    <div class="win-item">
+      <select onchange="files[${i}].label=this.value">${WL.map(l=>`<option value="${l}" ${l===f.label?'selected':''}>${l}</option>`).join('')}</select>
+      <span class="win-name" title="${x(f.file.name)}">${x(f.file.name)}</span>
+      <span class="win-size">${(f.file.size/1024).toFixed(0)} KB</span>
+      <button class="rmv" onclick="files.splice(${i},1);draw()">✕</button>
+    </div>`).join('');
+  document.getElementById('btn-go').disabled=files.length===0;
+  document.getElementById('err-box').style.display='none';
+}
+
+// Helpers
+const x=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const $=id=>document.getElementById(id);
+const v=id=>$(id).value.trim();
+const show=id=>['setup','loading','results'].forEach(p=>$('pnl-'+p).style.display=p===id?'block':'none');
+function step(n){$('pbar').style.width=[10,35,70,95][Math.min(n,3)]+'%';for(let i=0;i<4;i++)$('s'+i).className='step'+(i<n?' done':i===n?' active':'')}
+function b64(file){return new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=fail;r.readAsDataURL(file)})}
+function tf(v){if(!v)return'';const s=String(v),n=parseInt(s),a=s.includes('A');return`<span class="tf ${a?'tf-grn':n<-50?'tf-red':n<0?'tf-amb':n>0?'tf-grn':'tf-gry'}">${x(s)}</span>`}
+function evHtml(e){
+  let b='';
+  if(e.driver)b+='<span class="evb ev-crit">Critical driver</span>';
+  else if(e.is_critical)b+='<span class="evb ev-crit">Critical</span>';
+  if(e.is_new)b+='<span class="evb ev-new">New</span>';
+  if(e.is_complete)b+='<span class="evb ev-done">Complete</span>';
+  return`<div class="evl">${b}${x(e.id)} — ${x(e.name)}${e.float_value?tf(String(e.float_value)):''}</div>`;
+}
+function actTbl(acts){
+  if(!acts||!acts.length)return'';
+  return`<table class="at"><thead><tr><th>Activity ID</th><th>Activity Name</th><th>Start</th><th>Finish</th><th>TF</th></tr></thead><tbody>${acts.map(a=>`<tr><td>${x(a.id||'')}</td><td>${x(a.name||'')}</td><td style="white-space:nowrap">${x(a.start||'')}</td><td style="white-space:nowrap">${x(a.finish||'')}</td><td>${tf(a.total_float)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// Main
+async function run(){
+  $('err-box').style.display='none';
+  show('loading');step(0);$('stxt').textContent=`Reading ${files.length} PDF${files.length>1?'s':''}…`;
+  try{
+    for(const f of files)f.b64=await b64(f.file);
+    step(1);$('stxt').textContent='Sending to AI — 30–60 seconds…';
+
+    const docs=files.map(f=>({type:'document',source:{type:'base64',media_type:'application/pdf',data:f.b64},title:f.label+' — '+f.file.name}));
+    const prompt=`You are an expert construction delay analyst. Analyse these Primavera P6 programme window PDFs for a Time Impact Analysis.
+Project: ${v('inp-proj')||'(extract)'} | Contract: ${v('inp-ref')||'(extract)'} | Event: ${v('inp-deid')||'(extract)'} — ${v('inp-dename')||'(extract)'} | Programme: ${v('inp-prog')||'(extract)'}
+Windows: ${files.map(f=>f.label+'='+f.file.name).join(', ')}
+Return ONLY valid JSON (no markdown, no preamble):
+{"project":"","contract_ref":"","delay_event_id":"","delay_event_name":"","programme_ref":"","windows":[{"window":"W0","programme_ref":"","data_date":"DD-MMM-YYYY","pre_impact_completion":"DD-MMM-YYYY","post_impact_completion":"DD-MMM-YYYY","total_float":"-4","eot_increment_label":"+36 calendar days","eot_increment_days":36,"cumulative_eot_days":36,"new_events_introduced":["DE02 — desc"],"active_events":[{"id":"DE01","name":"name","float_value":"-20","is_critical":true,"is_new":false,"is_complete":false,"driver":false}],"critical_path_driver":"one line","critical_path_narrative":"3-4 sentence narrative","key_activities":[{"id":"act-id","name":"name","start":"DD-MMM-YY","finish":"DD-MMM-YY","total_float":"-106","is_critical":true}]}],"summary":{"baseline_completion":"DD-MMM-YYYY","final_completion":"DD-MMM-YYYY","net_eot_days":0},"eot_table":[{"transition":"W0→W1","pre_completion":"DD-MMM-YYYY","post_completion":"DD-MMM-YYYY","increment_days":0,"cumulative_days":0,"driver":"DE02","comment":"note"}]}`;
+
+    const resp=await fetch('/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      model:'claude-opus-4-6',max_tokens:8000,
+      system:'Return ONLY valid parseable JSON. No markdown, no preamble, no text outside the JSON object.',
+      messages:[{role:'user',content:[...docs,{type:'text',text:prompt}]}]
+    })});
+
+    step(2);$('stxt').textContent='Processing critical path analysis…';
+    const txt=await resp.text();
+    if(txt.trimStart().startsWith('<'))throw new Error('Server not running correctly. Check Glitch logs (Tools → Logs).');
+    const data=JSON.parse(txt);
+    if(!resp.ok)throw new Error(data?.error?.message||'Server error '+resp.status);
+
+    const raw=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    const clean=raw.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    R=JSON.parse(clean);
+    step(3);$('stxt').textContent='Building report…';
+    $('pbar').style.width='100%';
+    await new Promise(r=>setTimeout(r,500));
+    render();show('results');
+  }catch(e){
+    show('setup');
+    $('err-box').textContent='Error: '+e.message;
+    $('err-box').style.display='block';
+  }
+}
+
+function render(){
+  const s=R.summary||{},ws=R.windows||[];
+  $('res-title').textContent=[R.delay_event_id,R.delay_event_name].filter(Boolean).join(' — ')||'CPA Report';
+  $('res-sub').textContent=[R.project,R.contract_ref,R.programme_ref].filter(Boolean).join(' | ');
+  $('eot-badge').textContent='Net EOT: '+(s.net_eot_days!=null?'+'+s.net_eot_days:'—')+' calendar days';
+  $('metrics').innerHTML=[['Windows',ws.length,false],['Baseline',s.baseline_completion||'—',false],['Final completion',s.final_completion||'—',true],['Net EOT',s.net_eot_days!=null?'+'+s.net_eot_days+' days':'—',true]]
+    .map(([l,v,r])=>`<div class="metric"><div class="metric-lbl">${l}</div><div class="metric-val ${r?'red':''}" style="font-size:${typeof v==='number'?'22':'14'}px">${x(String(v))}</div></div>`).join('');
+
+  const row=(l,v)=>`<tr><td>${l}</td><td>${v}</td></tr>`;
+  $('win-cards').innerHTML=ws.map((w,wi)=>{
+    const ib=wi===0,d=w.eot_increment_days;
+    const ps=d>0?'color:var(--red);font-weight:700':'';
+    const ic=ib?'var(--amber)':d>0?'var(--red)':'var(--green)';
+    return`<div class="win-card">
+      <div class="win-hdr"><span class="wl">${x(w.window||'')}</span>${w.data_date?' — Data Date: '+x(w.data_date):''}</div>
+      <table class="wt"><tbody>
+        ${row('Window',x(w.window||'—'))}
+        ${row('Data Date',x(w.data_date||'—'))}
+        ${row('Programme Reference',x(w.programme_ref||R.programme_ref||'—'))}
+        ${row('Pre-Impact Planned\nCompletion',ib?'<span style="color:var(--amber);font-weight:700">Baseline</span>':x(w.pre_impact_completion||'—'))}
+        ${row('Post-Impact Planned\nCompletion',`<span style="${ps}">${x(w.post_impact_completion||'—')}</span>`)}
+        ${row('Total Float\n(Critical Path)',tf(w.total_float))}
+        ${row('Float Change\n(Critical Path)',`<span style="color:${ic};font-weight:700">${ib?'Baseline':x(w.eot_increment_label||'—')}</span>${!ib&&w.cumulative_eot_days!=null?`<span style="font-size:11px;color:#888;margin-left:10px">Cumulative: ${w.cumulative_eot_days} days</span>`:''}`)}
+        ${row('Active / New\nDelay Events',(w.active_events||[]).length?(w.active_events||[]).map(evHtml).join(''):'<span style="color:#aaa;font-size:12px">No delay events</span>')}
+        ${row('New Events\nIntroduced',(w.new_events_introduced||[]).length?(w.new_events_introduced||[]).map(e=>`<div style="font-size:12px;padding:1px 0">${x(e)}</div>`).join(''):'<span style="color:#aaa;font-size:12px">None</span>')}
+        ${row('Critical Path\nDriver',`<strong>${x(w.critical_path_driver||'—')}</strong>`)}
+        ${row('Critical Path\nNarrative',x(w.critical_path_narrative||'—'))}
+        ${(w.key_activities||[]).length?row('Key Activities',actTbl(w.key_activities)):''}
+      </tbody></table>
+    </div>`;
+  }).join('');
+
+  const eot=R.eot_table||[],first=ws[0]?.window||'W0',last=ws[ws.length-1]?.window||'—';
+  $('eot-tbl').innerHTML=eot.length?`<table class="et">
+    <thead><tr><th>Transition</th><th>Pre-Window Completion</th><th>Post-Window Completion</th><th style="text-align:right">Increment</th><th style="text-align:right">Cumulative EOT</th><th>Critical Driver</th><th>Comment</th></tr></thead>
+    <tbody>${eot.map(r=>`<tr><td style="font-weight:700">${x(r.transition||'')}</td><td>${x(r.pre_completion||'—')}</td>
+      <td style="${r.increment_days>0?'color:var(--red);font-weight:700':''}">${x(r.post_completion||'—')}</td>
+      <td style="text-align:right;${r.increment_days>0?'color:var(--red);font-weight:700':r.increment_days===0?'color:var(--green)':''}">${r.increment_days!=null?(r.increment_days>0?'+':'')+r.increment_days+' d':'—'}</td>
+      <td style="text-align:right;font-weight:700">${r.cumulative_days!=null?r.cumulative_days+' d':'—'}</td>
+      <td>${x(r.driver||'—')}</td><td style="color:#777;font-size:11px">${x(r.comment||'')}</td></tr>`).join('')}</tbody>
+    <tfoot><tr class="tot"><td colspan="3" style="text-align:right">Net EOT (${x(first)} → ${x(last)})</td>
+      <td colspan="2" style="text-align:right;font-size:15px;color:var(--red)">${s.net_eot_days!=null?'+'+s.net_eot_days+' calendar days':'—'}</td>
+      <td colspan="2" style="font-size:11px;color:#666">${x(s.baseline_completion||'')} → ${x(s.final_completion||'')}</td></tr></tfoot>
+  </table>`:'<p style="color:#aaa;font-size:13px">No EOT data.</p>';
+}
+
+function exportWord(){
+  if(!R)return;
+  const s=R.summary||{},ws=R.windows||[],first=ws[0]?.window||'W0',last=ws[ws.length-1]?.window||'—';
+  const deid=R.delay_event_id||'',dn=R.delay_event_name||'';
+  const tfs=v=>{const s2=String(v||''),a=s2.includes('A'),n=parseInt(s2);return a?'color:#006100;font-weight:bold':n<-50?'color:#C00000;font-weight:bold':n<0?'color:#BA7517':n>0?'color:#006100':''};
+  let h=`<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{font-family:Arial,sans-serif;font-size:11pt;margin:2cm;color:#000}
+h1{font-size:20pt;color:#1F3864;border-bottom:2pt solid #1F3864;padding-bottom:6pt}
+h2{font-size:14pt;color:#1F3864;border-bottom:1pt solid #2E5FA3;padding-bottom:3pt;margin-top:20pt;margin-bottom:8pt}
+h3{font-size:12pt;color:#2E5FA3;margin-top:14pt;margin-bottom:5pt}
+.cov{text-align:center;padding:50pt 0 36pt;border-bottom:2pt solid #1F3864;margin-bottom:28pt}
+.cov .s{font-size:11pt;color:#2E5FA3}.cov h1{font-size:22pt;border:none;margin:6pt 0}
+.cov .m{font-size:10pt;color:#555;margin-top:12pt;line-height:2}
+.cov .e{font-size:18pt;font-weight:bold;color:#C00000;margin-top:12pt}
+.met{display:flex;gap:10pt;flex-wrap:wrap;margin:12pt 0}
+.mb{background:#EBF0F7;padding:10pt;border-radius:6pt;min-width:100pt}
+.mb .l{font-size:8pt;color:#555;text-transform:uppercase}.mb .v{font-size:15pt;font-weight:bold;color:#1F3864}.mb .v.r{color:#C00000}
+table.wt{width:100%;border-collapse:collapse;margin-bottom:12pt;border:1pt solid #2E5FA3}
+table.wt td{padding:7pt 10pt;vertical-align:top;border:0.5pt solid #AEC6DC;font-size:10pt;line-height:1.6}
+table.wt td.l{background:#D6E4F0;color:#1F3864;font-weight:bold;width:28%;white-space:pre}
+table.et{width:100%;border-collapse:collapse}
+table.et th{background:#1F3864;color:#fff;padding:6pt 9pt;font-size:9pt;font-weight:bold;text-align:left}
+table.et td{padding:6pt 9pt;border-bottom:0.5pt solid #ddd;font-size:9pt}
+table.et .tot td{background:#FFF2CC;font-weight:bold}
+table.at{width:100%;border-collapse:collapse}
+table.at th{background:#1F3864;color:#fff;padding:4pt 6pt;font-size:9pt;font-weight:bold}
+table.at td{padding:4pt 6pt;border-bottom:0.5pt solid #e0e0e0;font-size:9pt}
+</style></head><body>
+<div class="cov"><div class="s">Time Impact Analysis — Critical Path Analysis Report</div>
+<h1>${deid}${dn?' — '+dn:''}</h1>
+<div class="m">${R.project?'Project: '+R.project+'<br>':''}${R.contract_ref?'Contract: '+R.contract_ref+'<br>':''}${R.programme_ref?'Programme: '+R.programme_ref+'<br>':''}Windows: ${first} — ${last}<br>Date: ${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'})}</div>
+<div class="e">Net EOT: ${s.net_eot_days!=null?'+'+s.net_eot_days:'—'} Calendar Days</div>
+<div style="font-size:10pt;color:#555;margin-top:4pt">${s.baseline_completion||'—'} → ${s.final_completion||'—'}</div></div>
+<h2>1. Key Metrics</h2>
+<div class="met"><div class="mb"><div class="l">Baseline</div><div class="v">${s.baseline_completion||'—'}</div></div><div class="mb"><div class="l">Final Completion</div><div class="v r">${s.final_completion||'—'}</div></div><div class="mb"><div class="l">Net EOT</div><div class="v r">${s.net_eot_days!=null?'+'+s.net_eot_days+' d':'—'}</div></div><div class="mb"><div class="l">Windows</div><div class="v">${ws.length}</div></div></div>
+<h2>2. Window Analysis</h2>`;
+
+  ws.forEach((w,wi)=>{
+    const ib=wi===0,d=w.eot_increment_days;
+    h+=`<h3>${w.window} — ${w.data_date||'—'}</h3><table class="wt"><tbody>`;
+    h+=`<tr><td class="l">Window</td><td>${w.window||'—'}</td></tr>`;
+    h+=`<tr><td class="l">Data Date</td><td>${w.data_date||'—'}</td></tr>`;
+    h+=`<tr><td class="l">Programme Ref</td><td>${w.programme_ref||R.programme_ref||'—'}</td></tr>`;
+    h+=`<tr><td class="l">Pre-Impact Planned\nCompletion</td><td>${ib?'<b style="color:#BA7517">Baseline</b>':w.pre_impact_completion||'—'}</td></tr>`;
+    h+=`<tr><td class="l">Post-Impact Planned\nCompletion</td><td style="${d>0?'color:#C00000;font-weight:bold':''}">${w.post_impact_completion||'—'}</td></tr>`;
+    h+=`<tr><td class="l">Total Float</td><td style="${tfs(w.total_float)}">${w.total_float||'—'}</td></tr>`;
+    h+=`<tr><td class="l">Float Change\n(EOT Increment)</td><td style="${!ib&&d>0?'color:#C00000;font-weight:bold':d===0?'color:#006100':''}">${ib?'Baseline':w.eot_increment_label||'—'}${!ib&&w.cumulative_eot_days!=null?' — Cumulative: '+w.cumulative_eot_days+' d':''}</td></tr>`;
+    h+=`<tr><td class="l">Active / New\nDelay Events</td><td style="font-size:9pt;line-height:2">${(w.active_events||[]).map(e=>`${e.id} — ${e.name} (${e.float_value||'—'}) ${[e.driver?'[DRIVER]':e.is_critical?'[Critical]':'',e.is_new?'[New]':'',e.is_complete?'[Complete]':''].filter(Boolean).join(' ')}`).join('<br>')||'—'}</td></tr>`;
+    h+=`<tr><td class="l">New Events\nIntroduced</td><td style="font-size:9pt;line-height:2">${(w.new_events_introduced||[]).join('<br>')||'None'}</td></tr>`;
+    h+=`<tr><td class="l">Critical Path\nDriver</td><td><b>${w.critical_path_driver||'—'}</b></td></tr>`;
+    h+=`<tr><td class="l">Critical Path\nNarrative</td><td style="line-height:1.7">${w.critical_path_narrative||'—'}</td></tr>`;
+    if(w.key_activities?.length){const rows=w.key_activities.map((a,i)=>`<tr style="background:${i%2===0?'#fff':'#EBF0F7'}"><td>${a.id||''}</td><td>${a.name||''}</td><td>${a.start||''}</td><td>${a.finish||''}</td><td style="${tfs(a.total_float)}">${a.total_float||''}</td></tr>`).join('');h+=`<tr><td class="l">Key Activities</td><td><table class="at"><thead><tr><th>ID</th><th>Name</th><th>Start</th><th>Finish</th><th>TF</th></tr></thead><tbody>${rows}</tbody></table></td></tr>`;}
+    h+=`</tbody></table>`;
+  });
+
+  const eot=R.eot_table||[];
+  if(eot.length){
+    h+=`<h2>3. EOT Summary</h2><table class="et"><thead><tr><th>Transition</th><th>Pre Completion</th><th>Post Completion</th><th>Increment</th><th>Cumulative EOT</th><th>Driver</th><th>Comment</th></tr></thead><tbody>`;
+    eot.forEach((r,i)=>{h+=`<tr style="background:${i%2===0?'#fff':'#EBF0F7'}"><td style="font-weight:bold">${r.transition||''}</td><td>${r.pre_completion||'—'}</td><td style="${r.increment_days>0?'color:#C00000;font-weight:bold':''}">${r.post_completion||'—'}</td><td style="text-align:right;${r.increment_days>0?'color:#C00000;font-weight:bold':r.increment_days===0?'color:#006100':''}">${r.increment_days!=null?(r.increment_days>0?'+':'')+r.increment_days+' d':'—'}</td><td style="text-align:right;font-weight:bold">${r.cumulative_days!=null?r.cumulative_days+' d':'—'}</td><td>${r.driver||'—'}</td><td style="font-size:9pt;color:#555">${r.comment||''}</td></tr>`;});
+    h+=`</tbody><tfoot><tr class="tot"><td colspan="3" style="text-align:right">Net EOT (${first} → ${last})</td><td colspan="2" style="text-align:right;font-size:13pt;color:#C00000">${s.net_eot_days!=null?'+'+s.net_eot_days+' days':'—'}</td><td colspan="2" style="font-size:9pt;color:#666">${s.baseline_completion||''} → ${s.final_completion||''}</td></tr></tfoot></table>`;
+  }
+  h+='</body></html>';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([h],{type:'application/msword'}));
+  a.download=[deid,dn||'CPA_Report'].filter(Boolean).join('_').replace(/\s+/g,'_').replace(/[^\w-]/g,'')+'.doc';
+  a.click();URL.revokeObjectURL(a.href);
+}
+
+function reset(){
+  files=[];R=null;draw();show('setup');
+  $('err-box').style.display='none';
+  ['inp-proj','inp-ref','inp-deid','inp-dename','inp-prog'].forEach(id=>$(id).value='');
+}
+</script>
+</body>
+</html>
